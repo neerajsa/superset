@@ -14,7 +14,9 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+import os
 import re
+import time
 from datetime import date, datetime, timedelta
 from typing import Optional
 from unittest.mock import Mock, patch
@@ -355,6 +357,32 @@ def test_previous_calendar_quarter():
         result = get_since_until("previous calendar quarter")
         expected = (datetime(2023, 10, 1), datetime(2024, 1, 1))
         assert result == expected
+
+
+@pytest.mark.parametrize("timezone", ["UTC", "America/Los_Angeles", "Asia/Tokyo"])
+def test_previous_calendar_quarter_across_timezones(timezone: str) -> None:
+    """
+    "today" must name the same day the datetime clock reports, in any timezone.
+
+    A day resolved from a different clock than the one the frozen time sets
+    lands on the other side of the year boundary and moves the range by a
+    whole quarter.
+    """
+    original_tz = os.environ.get("TZ")
+    os.environ["TZ"] = timezone
+    time.tzset()
+    try:
+        with freezegun.freeze_time("2024-01-01"):
+            assert get_since_until("previous calendar quarter") == (
+                datetime(2023, 10, 1),
+                datetime(2024, 1, 1),
+            )
+    finally:
+        if original_tz is None:
+            del os.environ["TZ"]
+        else:
+            os.environ["TZ"] = original_tz
+        time.tzset()
 
 
 @patch("superset.utils.date_parser.parse_human_datetime", mock_parse_human_datetime)

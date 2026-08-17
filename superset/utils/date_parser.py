@@ -98,7 +98,15 @@ def parse_human_datetime(human_readable: str) -> datetime:
         dttm = parse(human_readable, default=default)
     except (ValueError, OverflowError) as ex:
         cal = parsedatetime.Calendar()
-        parsed_dttm, parsed_flags = cal.parseDT(human_readable)
+        # Anchor relative phrases ("today", "now", "1 week ago", ...) to the same
+        # clock the rest of this module reads. Left to itself, parsedatetime
+        # resolves them against ``time.localtime()``, which can name a different
+        # calendar day than ``datetime.now()`` -- and the resulting off-by-one-day
+        # "today" shifts whole calendar periods such as
+        # "previous calendar quarter" at quarter and year boundaries.
+        parsed_dttm, parsed_flags = cal.parseDT(
+            human_readable, sourceTime=datetime.now()
+        )
         # 0 == not parsed at all
         if parsed_flags == 0:
             logger.debug(ex)
