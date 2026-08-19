@@ -24,6 +24,24 @@ assists people when migrating to a new version.
 
 ## Next
 
+### Flask 3, Flask-Babel 4 and Flask-SQLAlchemy 3
+
+Flask is bumped from 2.3.3 to 3.1.3 to pick up the fix for CVE-2026-27205
+(a session accessed only through `in`/`len` did not set the `Vary: Cookie`
+response header, so a shared cache could serve one user's response to another).
+Flask-Babel (3.1.0 to 4.0.0) and Flask-SQLAlchemy (2.5.1 to 3.0.5) are bumped
+alongside it because their previous versions import Flask internals that Flask
+3.0 removed (`flask.helpers.locked_cached_property` and `flask._app_ctx_stack`).
+
+Deployments that ship custom code — `superset_config.py`, custom security
+managers, database engine specs, or extensions — should check for APIs Flask 3.0
+removed, notably `flask.escape` and `flask.Markup` (import them from
+`markupsafe` instead), `app.json_encoder`/`json_decoder`,
+`before_first_request`, and the `_app_ctx_stack`/`_request_ctx_stack` locals.
+Custom code using Flask-SQLAlchemy directly should also note that
+`SQLALCHEMY_BINDS` takes a dict of engine options rather than plain URIs, and
+that `db.session`/`db.engine` require an application context.
+
 ### Principal listing APIs now honour related-field filters
 
 Two authorization-related listing behaviors changed for API clients. Neither
