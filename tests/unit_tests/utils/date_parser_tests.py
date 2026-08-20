@@ -14,7 +14,9 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+import os
 import re
+import time
 from datetime import date, datetime, timedelta
 from typing import Optional
 from unittest.mock import Mock, patch
@@ -355,6 +357,28 @@ def test_previous_calendar_quarter():
         result = get_since_until("previous calendar quarter")
         expected = (datetime(2023, 10, 1), datetime(2024, 1, 1))
         assert result == expected
+
+
+@pytest.mark.skipif(not hasattr(time, "tzset"), reason="requires time.tzset")
+def test_parse_human_datetime_uses_module_clock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original_tz = os.environ.get("TZ")
+    monkeypatch.setenv("TZ", "America/New_York")
+    time.tzset()
+    try:
+        with freezegun.freeze_time("2024, 1, 1"):
+            assert parse_human_datetime("today") == datetime(2024, 1, 1)
+            assert get_since_until("previous calendar quarter") == (
+                datetime(2023, 10, 1),
+                datetime(2024, 1, 1),
+            )
+    finally:
+        if original_tz is None:
+            monkeypatch.delenv("TZ")
+        else:
+            monkeypatch.setenv("TZ", original_tz)
+        time.tzset()
 
 
 @patch("superset.utils.date_parser.parse_human_datetime", mock_parse_human_datetime)
