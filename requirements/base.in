@@ -53,9 +53,15 @@ marshmallow-sqlalchemy>=1.5.0
 openapi-schema-validator>=0.6.3
 
 # Pin setuptools <81 until all dependencies migrate from pkg_resources to importlib.metadata
-# pkg_resources is deprecated and will be removed in setuptools 81+ (around 2025-11-30)
-# Known affected packages: Preset's 'clients' package
+# pkg_resources is deprecated and was removed in setuptools 82.0.0
+# Known affected packages: Preset's 'clients' package, sqlalchemy-redshift <0.9
+# (the 'redshift' extra; its __init__ imports pkg_resources, and the
+# pkg_resources-free 1.0.0 needs SQLAlchemy 2.0)
 # See docs/docs/contributing/pkg-resources-migration.md for details
+# This pin keeps the runtime environment below the setuptools 83.0.0 fix for
+# CVE-2026-59890; that vulnerability is in the sdist MANIFEST.in code path only,
+# which runs in the isolated build environment declared in pyproject.toml
+# ([build-system] requires setuptools>=83.0.0), not in the runtime environment.
 setuptools<81
 
 # google-auth 2.53+ dropped its transitive dependency on cachetools, which is
