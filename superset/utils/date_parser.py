@@ -98,7 +98,10 @@ def parse_human_datetime(human_readable: str) -> datetime:
         dttm = parse(human_readable, default=default)
     except (ValueError, OverflowError) as ex:
         cal = parsedatetime.Calendar()
-        parsed_dttm, parsed_flags = cal.parseDT(human_readable)
+        # Pass the module clock explicitly so parsedatetime does not read
+        # process-local time.
+        source_time: datetime = datetime.now()
+        parsed_dttm, parsed_flags = cal.parseDT(human_readable, sourceTime=source_time)
         # 0 == not parsed at all
         if parsed_flags == 0:
             logger.debug(ex)
