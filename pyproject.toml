@@ -16,7 +16,13 @@
 # under the License.
 
 [build-system]
-requires = ["setuptools>=40.9.0", "wheel"]
+# setuptools>=83.0.0 for CVE-2026-59890: FileList matched MANIFEST.in
+# exclude/global-exclude/recursive-exclude/prune patterns against on-disk names
+# without Unicode normalization, so an NFD file name on macOS APFS/HFS+ could
+# escape an NFC exclusion rule (this project excludes `tests`) and be packed
+# into the sdist. This is the only setuptools that runs the sdist code path;
+# the runtime pin in requirements/base.in stays below the pkg_resources removal.
+requires = ["setuptools>=83.0.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
